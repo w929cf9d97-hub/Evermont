@@ -5,6 +5,7 @@ const { getPool, closePool } = require('./database/pool');
 const { migrate } = require('./database/migrate');
 const { registerCommands } = require('./register-commands');
 const { handleInteraction, commandHandlers } = require('./events/interactionCreate');
+const { handleMessage } = require('./events/messageCreate');
 const { handleGuildCreate, ensureGuild } = require('./events/guildCreate');
 const { recoverPendingGlobalBans } = require('./services/moderation');
 
@@ -16,7 +17,13 @@ async function start() {
   await migrate();
 
   const client = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildVoiceStates]
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildMembers,
+      GatewayIntentBits.GuildVoiceStates,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.MessageContent
+    ]
   });
   client.commands = commandHandlers;
   const context = { client, db };
@@ -32,6 +39,17 @@ async function start() {
     }
   });
   client.on(Events.InteractionCreate, (interaction) => handleInteraction(interaction, context));
+  client.on(Events.MessageCreate, (message) => {
+    handleMessage(message).catch((error) => {
+      console.error(`[message] Command failed in guild ${message.guildId || 'DM'}:`, error);
+      if (message.guild) {
+        message.reply({
+          content: 'That command failed. Please try again or contact a server administrator.',
+          allowedMentions: { parse: [] }
+        }).catch((replyError) => console.error('[message] Could not deliver error response:', replyError.message));
+      }
+    });
+  });
   client.on(Events.GuildCreate, (guild) => handleGuildCreate(guild, context).catch((error) => {
     console.error(`[discord] Failed to initialize server ${guild.id}:`, error);
   }));

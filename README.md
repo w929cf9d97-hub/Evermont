@@ -17,7 +17,7 @@ LIFE POINT is a Discord.js v14 moderation bot backed by PostgreSQL. It provides 
 - A Discord application/bot with its token and application ID
 - PostgreSQL 13+
 
-Invite the bot with the `bot` and `applications.commands` scopes. Grant only the permissions it needs: View Channels, Send Messages, Embed Links, Ban Members, Kick Members, Moderate Members, Move Members, and View Audit Log (optional). Enable the **Server Members** privileged intent in the Discord Developer Portal. Do not grant Administrator to the bot.
+Invite the bot with the `bot` and `applications.commands` scopes. Grant only the permissions it needs: View Channels, Send Messages, Embed Links, Connect, Ban Members, Kick Members, Moderate Members, Move Members, and View Audit Log (optional). Enable the **Server Members** and **Message Content** privileged intents in the Discord Developer Portal. Message Content is required for the `!` prefix commands. Do not grant Administrator to the bot.
 
 ## Local setup
 
@@ -48,7 +48,7 @@ The included Blueprint provisions a Render PostgreSQL database. Review the selec
 
 ## Command guide
 
-`/help` shows the concise in-Discord command list. Configuration is server-local. Key commands:
+`/help` shows the concise slash-command list. Prefix commands are `!help`, `!ping`, `!join`, `!leave`, and `!play <search terms>`. `!play` opens YouTube search results in a link; it does not download or stream audio. Configuration is server-local. Key slash commands:
 
 - `/ban` requires a scope and a `confirm_global` boolean. The latter must be true for global enforcement.
 - `/disconnect` explicitly chooses voice disconnect or server kick.

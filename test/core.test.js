@@ -7,6 +7,31 @@ const { isAdministrator, hasHighCommandRole, hierarchyCheck } = require('../src/
 const { consume } = require('../src/utils/limiter');
 const { enforceGlobalBan } = require('../src/services/moderation');
 const { commandModules, commandHandlers } = require('../src/events/interactionCreate');
+const { parsePrefixCommand, youtubeSearchUrl, handleMessage } = require('../src/events/messageCreate');
+
+test('prefix command parser handles names and multiword search terms safely', () => {
+  assert.deepEqual(parsePrefixCommand('!PLAY Never Gonna Give You Up'), {
+    name: 'play',
+    args: 'Never Gonna Give You Up'
+  });
+  assert.equal(parsePrefixCommand('play song'), null);
+  assert.equal(parsePrefixCommand('!'), null);
+  assert.equal(new URL(youtubeSearchUrl('song & artist')).searchParams.get('search_query'), 'song & artist');
+});
+
+test('!play returns YouTube search links without attempting to stream audio', async () => {
+  let response;
+  const message = {
+    guild: { id: 'guild-1' },
+    author: { bot: false },
+    content: '!play song name',
+    reply: async (value) => { response = value; }
+  };
+  await handleMessage(message);
+  assert.match(response.content, /YouTube search results/);
+  assert.match(response.content, /youtube\.com\/results/);
+  assert.deepEqual(response.allowedMentions, { parse: [] });
+});
 
 test('configuration requires secrets and returns the deployment settings', () => {
   assert.throws(() => loadConfig({}), /DISCORD_TOKEN, DATABASE_URL/);
