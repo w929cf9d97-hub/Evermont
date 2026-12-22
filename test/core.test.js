@@ -126,7 +126,16 @@ test('all required application commands are registered once with handlers', () =
   for (const name of required) assert.ok(names.includes(name), `missing /${name}`);
   assert.equal(names.length, new Set(names).size);
   for (const name of names) assert.equal(typeof commandHandlers.get(name), 'function', `no handler for /${name}`);
-  for (const module of commandModules) for (const command of module.commands) command.toJSON();
+  for (const module of commandModules) {
+    for (const command of module.commands) {
+      const options = command.toJSON().options || [];
+      let optionalSeen = false;
+      for (const option of options) {
+        if (!option.required) optionalSeen = true;
+        else assert.equal(optionalSeen, false, `/${command.name}: required option ${option.name} follows an optional option`);
+      }
+    }
+  }
 });
 
 test('migration declares durable case, network, permission, and appeals structures', () => {

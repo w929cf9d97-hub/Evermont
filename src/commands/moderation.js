@@ -7,8 +7,8 @@ const { createCase, enforceGlobalBan, notifyCase } = require('../services/modera
 const commands = [
   new SlashCommandBuilder().setName('ban').setDescription('Ban a member, locally or across registered network servers')
     .addUserOption((o) => o.setName('user').setDescription('Member to ban').setRequired(true))
-    .addStringOption((o) => o.setName('reason').setDescription('Reason').setMaxLength(500))
     .addStringOption((o) => o.setName('scope').setDescription('Enforcement scope').addChoices({ name: 'This server', value: 'server' }, { name: 'Global network', value: 'global' }).setRequired(true))
+    .addStringOption((o) => o.setName('reason').setDescription('Reason').setMaxLength(500))
     .addBooleanOption((o) => o.setName('confirm_global').setDescription('Confirm a network-wide ban')),
   new SlashCommandBuilder().setName('unban').setDescription('Unban a user from this server')
     .addStringOption((o) => o.setName('user_id').setDescription('Discord user ID').setRequired(true))
