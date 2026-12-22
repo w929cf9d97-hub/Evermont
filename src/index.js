@@ -40,7 +40,7 @@ async function start() {
   });
   client.on(Events.InteractionCreate, (interaction) => handleInteraction(interaction, context));
   client.on(Events.MessageCreate, (message) => {
-    handleMessage(message).catch((error) => {
+    handleMessage(message, { db }).catch((error) => {
       console.error(`[message] Command failed in guild ${message.guildId || 'DM'}:`, error);
       if (message.guild) {
         message.reply({

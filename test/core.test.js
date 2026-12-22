@@ -7,30 +7,68 @@ const { isAdministrator, hasHighCommandRole, hierarchyCheck } = require('../src/
 const { consume } = require('../src/utils/limiter');
 const { enforceGlobalBan } = require('../src/services/moderation');
 const { commandModules, commandHandlers } = require('../src/events/interactionCreate');
-const { parsePrefixCommand, youtubeSearchUrl, handleMessage } = require('../src/events/messageCreate');
+const {
+  handleMessage,
+  isSupportedAudioAttachment,
+  parsePrefixCommand,
+  parseVolume
+} = require('../src/events/messageCreate');
 
-test('prefix command parser handles names and multiword search terms safely', () => {
-  assert.deepEqual(parsePrefixCommand('!PLAY Never Gonna Give You Up'), {
-    name: 'play',
-    args: 'Never Gonna Give You Up'
+test('prefix parser and volume validation handle valid and invalid input', () => {
+  assert.deepEqual(parsePrefixCommand('!VOL 500'), {
+    name: 'vol',
+    args: '500'
   });
-  assert.equal(parsePrefixCommand('play song'), null);
+  assert.equal(parsePrefixCommand('vol 50'), null);
   assert.equal(parsePrefixCommand('!'), null);
-  assert.equal(new URL(youtubeSearchUrl('song & artist')).searchParams.get('search_query'), 'song & artist');
+  assert.equal(parseVolume('0'), 0);
+  assert.equal(parseVolume('500'), 500);
+  assert.equal(parseVolume('501'), null);
+  assert.equal(parseVolume('-1'), null);
+  assert.equal(parseVolume('100.5'), null);
 });
 
-test('!play returns YouTube search links without attempting to stream audio', async () => {
+test('audio attachment validation accepts only supported Discord audio files', () => {
+  const attachment = {
+    name: 'licensed-track.mp3',
+    url: 'https://cdn.discordapp.com/attachments/123/456/track.mp3',
+    contentType: 'audio/mpeg',
+    size: 1024
+  };
+  assert.equal(isSupportedAudioAttachment(attachment), true);
+  assert.equal(isSupportedAudioAttachment({ ...attachment, url: 'https://example.com/track.mp3' }), false);
+  assert.equal(isSupportedAudioAttachment({ ...attachment, name: 'video.mp4' }), false);
+  assert.equal(isSupportedAudioAttachment({ ...attachment, size: 26 * 1024 * 1024 }), false);
+});
+
+test('!play requires an audio attachment and never accepts a YouTube URL as audio', async () => {
   let response;
   const message = {
     guild: { id: 'guild-1' },
     author: { bot: false },
-    content: '!play song name',
+    content: '!play https://youtube.com/watch?v=example',
+    attachments: { first: () => undefined },
     reply: async (value) => { response = value; }
   };
   await handleMessage(message);
-  assert.match(response.content, /YouTube search results/);
-  assert.match(response.content, /youtube\.com\/results/);
+  assert.match(response.content, /Attach exactly one audio file/);
+  assert.match(response.content, /YouTube links are not streamed/);
   assert.deepEqual(response.allowedMentions, { parse: [] });
+});
+
+test('announcement command refuses non-administrators before database access', async () => {
+  let response;
+  const message = {
+    guild: { id: 'guild-1' },
+    author: { bot: false },
+    member: { permissions: { has: () => false } },
+    content: '!announce hello',
+    reply: async (value) => { response = value; }
+  };
+  await handleMessage(message, {
+    db: { query: async () => { throw new Error('Database must not be queried'); } }
+  });
+  assert.match(response.content, /Only a server administrator/);
 });
 
 test('configuration requires secrets and returns the deployment settings', () => {
@@ -174,4 +212,9 @@ test('migration declares durable case, network, permission, and appeals structur
   }
   assert.match(sql, /UNIQUE\(case_id, guild_id\)/);
   assert.match(sql, /interaction_id TEXT UNIQUE/);
+});
+
+test('announcement migration adds only the channel destination', () => {
+  const sql = fs.readFileSync(path.resolve(__dirname, '../migrations/002_announcement_channel.sql'), 'utf8');
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS announcement_channel_id TEXT/);
 });
