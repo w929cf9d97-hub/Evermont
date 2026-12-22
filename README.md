@@ -26,7 +26,7 @@ npm ci
 cp .env.example .env
 ```
 
-Set `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DATABASE_URL`, and `NODE_ENV` in `.env`. Never commit `.env`. Then run:
+Set `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DATABASE_URL`, and `NODE_ENV` in `.env`. Never commit `.env`. `DISCORD_BOT_TOKEN`, `BOT_TOKEN`, or `TOKEN` may provide the bot token when `DISCORD_TOKEN` is unavailable, and common PostgreSQL URL variables are accepted for `DATABASE_URL`. `DISCORD_CLIENT_ID` may be omitted; startup can discover the application ID from Discord. Then run:
 
 ```sh
 npm run migrate

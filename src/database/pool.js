@@ -4,9 +4,20 @@ let pool;
 
 function getPool() {
   if (!pool) {
-    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+    let databaseUrl = process.env.DATABASE_URL
+      || process.env.DATABASE_PRIVATE_URL
+      || process.env.POSTGRES_URL
+      || process.env.POSTGRESQL_URL;
+    if (!databaseUrl && process.env.PGHOST) {
+      const port = process.env.PGPORT || '5432';
+      const user = encodeURIComponent(process.env.PGUSER || 'postgres');
+      const password = process.env.PGPASSWORD ? `:${encodeURIComponent(process.env.PGPASSWORD)}` : '';
+      const database = encodeURIComponent(process.env.PGDATABASE || 'postgres');
+      databaseUrl = `postgres://${user}${password}@${process.env.PGHOST}:${port}/${database}`;
+    }
+    if (!databaseUrl) throw new Error('DATABASE_URL is required');
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: databaseUrl,
       ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
       max: 10,
       idleTimeoutMillis: 30000,

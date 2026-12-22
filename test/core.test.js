@@ -9,7 +9,7 @@ const { enforceGlobalBan } = require('../src/services/moderation');
 const { commandModules, commandHandlers } = require('../src/events/interactionCreate');
 
 test('configuration requires secrets and returns the deployment settings', () => {
-  assert.throws(() => loadConfig({}), /DISCORD_TOKEN, DISCORD_CLIENT_ID, DATABASE_URL/);
+  assert.throws(() => loadConfig({}), /DISCORD_TOKEN, DATABASE_URL/);
   assert.deepEqual(loadConfig({
     DISCORD_TOKEN: 'token',
     DISCORD_CLIENT_ID: 'client',
@@ -20,6 +20,25 @@ test('configuration requires secrets and returns the deployment settings', () =>
     databaseUrl: 'postgres://localhost/life_point',
     nodeEnv: 'development'
   });
+});
+
+test('configuration accepts common host aliases and PostgreSQL parts', () => {
+  assert.deepEqual(loadConfig({
+    BOT_TOKEN: 'bot-token',
+    DATABASE_PRIVATE_URL: 'postgres://db.example/life_point'
+  }), {
+    token: 'bot-token',
+    clientId: undefined,
+    databaseUrl: 'postgres://db.example/life_point',
+    nodeEnv: 'development'
+  });
+  assert.equal(loadConfig({
+    DISCORD_BOT_TOKEN: 'bot-token',
+    PGHOST: 'db.example',
+    PGUSER: 'life point',
+    PGPASSWORD: 'secret',
+    PGDATABASE: 'life_point'
+  }).databaseUrl, 'postgres://life%20point:secret@db.example:5432/life_point');
 });
 
 test('administration, configured high-command roles, and target hierarchy are checked', () => {
